@@ -39,7 +39,7 @@ is listed, with its evidence.
    | The test asked for something the screen never offers | a `rule` that says what the screen allows |
    | The feature uses a tool that belongs to another feature | `bind` with `as: none`, or `move_tool` |
    | The tool's description or the feature's text misleads | `content`, or `rewrite` |
-   | The tool itself has the wrong shape (an input missing, required when the screen leaves it out, or tied to a list when the person types it) | `tool_input` (`change`: `add`, `optional` or `user`) first; for a tool built from `geckograph.yml`, its line, then `relearn`, steps 5 and 6 on `--env personal` (`validate --env personal --id <id>`), and only then `check --tools <n>` and `release --base <n>` |
+   | The tool itself has the wrong shape (an input missing, required when the screen leaves it out, or tied to a list when the person types it) | `tool_input` (`change`: `add`, `optional` or `user`) first; for a tool built from `geckograph.yml`, its line, then `relearn`, steps 5 and 6 on `--env personal` (`validate --env personal --id <id>`), and only then `check --tools <n>` and `release` |
    Before you call it missing test data, look for a pass on the same tool (`show_tool` lists the features that use it;
    `geckograph show_feature --id <id> --env <env>` gives each one's last validation) and for a record or option that
    works: when one works, compare the failing call's inputs with the working one's. When the failing record is missing a

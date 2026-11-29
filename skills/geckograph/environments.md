@@ -32,10 +32,10 @@ The dashboard asks the person to confirm each of these on a customer-facing envi
 
 ## What you can do from the CLI
 
-- Read: `geckograph list_versions` shows each version and the version each shared environment is set to (`on Live`, `on Staging`), then, under Served by tools number, what a page reporting each number gets there. `geckograph read_knowledge_graph`, `geckograph list_features`, `geckograph show_feature --id <id> --env live` and `geckograph show_tool --tool <name> --env live` show what a version holds.
+- Read: `geckograph list_versions` shows each version and the version each shared environment is set to (`on Live`, `on Staging`), then, under Served by tools number, what a page reporting each number gets there. `geckograph read_knowledge_graph`, `geckograph list_features`, `geckograph show_feature --id <id> --env <environment>` and `geckograph show_tool --tool <name> --env <environment>` show what a version holds, by the environment's name as `list_versions` prints it (`Development`, say); `--tools <n>` instead reads what release <n> holds, and changes no selection.
 - Pick what you work on: `geckograph switch_app <slug>` and `geckograph switch_version <version>`.
 - Your personal environment, which only you use: `geckograph dev` (`--latest --from <env>` makes a new copy from what that environment serves, with your local edits), `geckograph relearn`, and repairs with `--env personal`, sent to a shared environment's draft with `geckograph promote --env <env>`.
-- A new tools number for changed code: `geckograph release --base <n>`, checked with `geckograph check --tools <n>`.
+- A new tools number for changed code: `geckograph release`, checked with `geckograph check --tools <n>`.
 - Edits to a shared environment land in its draft, and a person saves them in the dashboard: `geckograph edit_feature --env staging --input <json>`, `geckograph content --env staging --input <json>`, `geckograph accept_scan_proposal --id <id> --env staging`.
 - Checks: `geckograph validate --env staging --id <id>`, `geckograph list_validation_failures --env staging`, `geckograph rescan --env staging`.
 
