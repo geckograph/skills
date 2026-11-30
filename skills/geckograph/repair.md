@@ -34,6 +34,7 @@ is listed, with its evidence.
    |---|---|
    | Our call left out a field the screen sends | `tool_input` with `change: add` for that field; for a tool built from `geckograph.yml`, its line |
    | Our call took a value from the wrong place (an old record, a guess) | `input_source` (the list tool and field it comes from), or `tool_input` with `change: user` when the person types it |
+   | A save was refused before it was sent because it resets fields no read of its record could keep ("Not sent: ... resets ..."), and the screen's own save sends those fields the same way (`show_tool`) | `tool_input` with `change: replaces_record` for each field the refusal names: it declares the save replaces them on purpose |
    | A write was refused before it was sent: no source for the record's current list | `input_source` that gives the input the record's current list (the read tool that lists it, and the field in its answer), and a `check` that reads it back |
    | The test picked a record or option the app refuses for this, and another one works (another feature passed on the same tool, or the same write passed on another record) | `test_hint` that says how to pick one that works, such as "Use a project that is still open; archived projects refuse new tasks." |
    | A read the test used to look up a value said there are none, but the record's own detail read has it | `input_source` from the detail read (the tool, and the field in its answer) |
@@ -84,7 +85,7 @@ Each `geckograph edit_feature --env <env> --input '<json>'` takes exactly one of
 - `{"kind":"bind","id":"<feature id>","tool":"<tool>","as":"own|helper|none"}`
 - `{"kind":"move_tool","id":"<feature id>","tool":"<tool>","name":"<new feature name>","description":"<text>","goalExamples":["<ask>"]}`
 - `{"kind":"input_source","id":"<feature id>","input":"<input>","tool":"<list tool>","field":"<field in its answer>"}`
-- `{"kind":"tool_input","id":"<feature id>","tool":"<tool>","input":"<input>","change":"optional|user|add","type":"string|number|boolean","in":"body|query"}`
+- `{"kind":"tool_input","id":"<feature id>","tool":"<tool>","input":"<input>","change":"optional|user|add|replaces_record","type":"string|number|boolean","in":"body|query"}`
 - `{"kind":"check","id":"<feature id>","tool":"<read tool>","field":"<field>"}`
 - `{"kind":"rewrite","id":"<feature id>","name":"<name>","description":"<text>","goalExamples":["<ask>"]}`
 - `{"kind":"rename_area","id":"<id of a feature in the area>","name":"<new area name>"}`
