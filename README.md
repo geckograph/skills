@@ -1,6 +1,6 @@
 # GeckoGraph skill
 
-A skill other people install in their own repo. On first use it edits `AGENTS.md` or `CLAUDE.md`. A feature change is written into `geckograph.yml` by the agent (method, path, and fields). Scan does not author that file. With `geckograph dev` running, the agent runs `geckograph relearn`. Before the commit it rereads the branch diff and confirms every route the branch created, changed or removed is reflected in `geckograph.yml`. It then commits the code and the `geckograph.yml` diff and opens the pull request. A person changes what Staging and Live use in the GeckoGraph dashboard; `environments.md` beside the skill tells the agent where they click.
+A skill other people install in their own repo. On first use it edits `AGENTS.md` or `CLAUDE.md`. A feature change is written into `geckograph.yml` by the agent (method, path, and fields). Scan does not author that file. With `geckograph dev` running, the agent runs `geckograph relearn`, which builds those `geckograph.yml` lines into tools on the developer's personal environment (their own copy of the graph). Before the commit it rereads the branch diff and confirms every route the branch created, changed or removed is reflected in `geckograph.yml`. It then commits the code and the `geckograph.yml` diff and opens the pull request. A person changes what Staging and Live use in the GeckoGraph dashboard; `environments.md` beside the skill tells the agent where they click.
 
 ```bash
 npx skills add geckograph/skills
