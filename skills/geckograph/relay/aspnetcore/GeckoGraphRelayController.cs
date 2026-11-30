@@ -12,23 +12,21 @@
 //   GeckoGraph:AgentUrl       default https://app.geckograph.com
 //   GeckoGraph:DiscoveryUrl   default https://app.geckograph.com
 //   GeckoGraph:TargetOrigin   optional: the origin the agent calls the app's API at, when it is not this one
-//   GeckoGraph:DevToken       on a developer's machine only: written by `geckograph widget_config` to the
-//                             gitignored appsettings.Local.json (load it with reloadOnChange: true) and renewed by
-//                             `geckograph dev`. Never set it in a deploy.
+//
+// The relay never reads, fetches or adds a dev token. On the developer's own local page the widget gets its owner pass
+// from `geckograph dev` itself and sends it; this controller passes the header and the body field on exactly as the
+// browser sent them. Never log this route's request headers or body: they carry the visitor's session and that pass.
 //
 // Behind a proxy that terminates TLS, enable forwarded headers so Request.Scheme and Request.Host are the
 // public origin; otherwise the same-origin check below refuses every POST.
 // GeckoGraph's relearn never turns /api/geckograph/* into a tool, so it needs no geckograph.yml line.
 
-using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 
 [ApiController]
 [Route("api/geckograph")]
@@ -51,93 +49,12 @@ public sealed class GeckoGraphRelayController : ControllerBase
         "Content-Encoding", "Content-Length", "Transfer-Encoding", "Connection", "Set-Cookie",
     };
 
-    private static readonly System.Text.RegularExpressions.Regex DevTokenBody =
-        new(@"^api/agent/conversations/(start|[^/]+/messages(/stream)?)$");
-
     private readonly IConfiguration _configuration;
-    private readonly IWebHostEnvironment _environment;
 
-    public GeckoGraphRelayController(IConfiguration configuration, IWebHostEnvironment environment)
+    public GeckoGraphRelayController(IConfiguration configuration)
     {
         _configuration = configuration;
-        _environment = environment;
     }
-
-    /// <summary>Headers only a proxy or tunnel in front of the app adds: present, the caller is not on this machine.</summary>
-    private static readonly string[] ProxyHeaders =
-    {
-        "Forwarded", "Via", "X-Real-IP", "X-Forwarded-Server", "True-Client-IP", "CF-Connecting-IP", "CF-Ray",
-    };
-
-    /// <summary>
-    /// The developer's dev token, for a page on their own machine in Development. The relay attaches it to each call,
-    /// so the token is read fresh from the local config and never sits in a page or a build. Only for a request the
-    /// browser sent from a loopback page straight to this server: never through a tunnel or proxy, whatever Host says.
-    /// </summary>
-    private string? LocalDevToken()
-    {
-        var token = _configuration["GeckoGraph:DevToken"]?.Trim();
-        if (string.IsNullOrEmpty(token) || !_environment.IsDevelopment()) return null;
-        // The connection itself comes from this machine, so another machine on the network never gets the token.
-        var peer = HttpContext.Connection.RemoteIpAddress;
-        if (peer is null || !IsLoopback(peer)) return null;
-        if (ViaProxy()) return null;
-        if (!Uri.TryCreate(BrowserOrigin(), UriKind.Absolute, out var uri)) return null;
-        return uri.IsLoopback ? token : null;
-    }
-
-    /// <summary>
-    /// The page's origin as the browser itself sent it: the Origin header, or, on a GET (browsers send no Origin on a
-    /// same-origin GET), the origin of its Referer. Never an origin worked out from the Host header, which a tunnel can
-    /// rewrite to localhost.
-    /// </summary>
-    private string? BrowserOrigin()
-    {
-        var origin = Request.Headers.Origin.ToString();
-        if (origin.Length > 0) return origin;
-        if (!HttpMethods.IsGet(Request.Method) && !HttpMethods.IsHead(Request.Method)) return null;
-        return Uri.TryCreate(Request.Headers.Referer.ToString(), UriKind.Absolute, out var referer)
-            ? referer.GetLeftPart(UriPartial.Authority)
-            : null;
-    }
-
-    /// <summary>
-    /// Whether a proxy or tunnel passed the request on. X-Forwarded-For and X-Forwarded-Host (and the X-Original-
-    /// copies the forwarded-headers middleware leaves) count only when they name a host or address off this machine: a
-    /// local front server such as IIS out of process names this machine, while a tunnel that rewrites Host to localhost
-    /// still names its public host or its caller.
-    /// </summary>
-    private bool ViaProxy()
-    {
-        if (ProxyHeaders.Any(Request.Headers.ContainsKey)) return true;
-        foreach (var name in new[] { "X-Forwarded-Host", "X-Original-Host", "X-Forwarded-For", "X-Original-For" })
-        {
-            var value = Request.Headers[name].ToString();
-            if (value.Length > 0 && value.Split(',').Any(a => !IsLoopbackAddress(a))) return true;
-        }
-        return false;
-    }
-
-    /// <summary>A host or address as a forwarding header writes it (<c>localhost:5000</c>, <c>127.0.0.1</c>, <c>[::1]:5000</c>) is loopback.</summary>
-    private static bool IsLoopbackAddress(string entry)
-    {
-        var a = entry.Trim();
-        if (a.StartsWith('['))
-        {
-            var end = a.IndexOf(']');
-            a = end > 0 ? a[1..end] : a;
-        }
-        else if (a.Count(c => c == ':') == 1)
-        {
-            a = a[..a.IndexOf(':')];
-        }
-        if (string.Equals(a, "localhost", StringComparison.OrdinalIgnoreCase)) return true;
-        return IPAddress.TryParse(a, out var ip) && IsLoopback(ip);
-    }
-
-    /// <summary>Loopback, also written as IPv6 (<c>::ffff:127.0.0.1</c>, which a dual-mode socket reports for IPv4).</summary>
-    private static bool IsLoopback(IPAddress ip) =>
-        IPAddress.IsLoopback(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip);
 
     [HttpGet("{**path}")]
     [HttpPost("{**path}")]
@@ -193,12 +110,6 @@ public sealed class GeckoGraphRelayController : ControllerBase
         }
         // A same-origin GET often carries no Origin; GeckoGraph checks the page's origin, so name it.
         if (!upstream.Headers.Contains("Origin")) upstream.Headers.TryAddWithoutValidation("Origin", self);
-        var devToken = LocalDevToken();
-        if (devToken is not null)
-        {
-            upstream.Headers.Remove("X-GeckoGraph-Dev-Token");
-            upstream.Headers.TryAddWithoutValidation("X-GeckoGraph-Dev-Token", devToken);
-        }
         // The MCP panel's calls carry its widget session as a bearer token. Forward that one kind only: the app's own
         // tokens never reach GeckoGraph.
         var panelAuth = Request.Headers.Authorization.ToString();
@@ -230,23 +141,7 @@ public sealed class GeckoGraphRelayController : ControllerBase
                 }
                 var target = _configuration["GeckoGraph:TargetOrigin"];
                 if (!string.IsNullOrWhiteSpace(target)) start["targetOrigin"] = new Uri(target).GetLeftPart(UriPartial.Authority);
-                if (devToken is not null) start["devWidgetToken"] = devToken;
                 body = start.ToJsonString();
-            }
-            else if (isAgent && devToken is not null && DevTokenBody.IsMatch(string.Join('/', segments)))
-            {
-                try
-                {
-                    if (JsonNode.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body) is JsonObject message)
-                    {
-                        message["devWidgetToken"] = devToken;
-                        body = message.ToJsonString();
-                    }
-                }
-                catch (JsonException)
-                {
-                    // Not JSON: passed on as it came.
-                }
             }
             upstream.Content = new StringContent(body, Encoding.UTF8);
             upstream.Content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(

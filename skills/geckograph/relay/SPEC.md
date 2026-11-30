@@ -28,31 +28,13 @@ a relay in the stack's own idiom that does exactly this, no more.
    `Connection` and `Set-Cookie`. Stream the body as it arrives. For `text/event-stream`, also set
    `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`.
 7. **Errors.** An unreachable upstream is 502. Pass every upstream status through unchanged.
-8. **Dev token, on a development machine only.** Only under the stack's own development switch, and only for a request
-   a browser on this machine sent straight to this server:
-   - The page's origin is the one the browser sent: its `Origin` header, or on a GET with no `Origin` (browsers send
-     none on a same-origin GET) its `Referer`'s origin. It must be loopback (`localhost`, `127.0.0.1`, `[::1]`). Never
-     use the `Origin` the relay filled in from its own address (step 4), or anything else worked out from the `Host`
-     header: a tunnel can rewrite `Host` to `localhost` (`ngrok --host-header=localhost:<port>`), and a stranger's
-     request would then look local.
-   - Where the stack exposes the connection's own address, it is loopback, so another machine on the network never
-     gets the token (the ASP.NET templates check it; a Next.js route handler can't see it, so run `next dev -H
-     127.0.0.1` on a shared network).
-   - No proxy or tunnel passed it on: no `Forwarded`, `Via`, `X-Real-IP`, `X-Forwarded-Server`, `True-Client-IP`,
-     `CF-Connecting-IP` or `CF-Ray` header, and no `X-Forwarded-Host`, `X-Original-Host`, `X-Forwarded-For` or
-     `X-Original-For` naming a host or address that is not loopback. (A local front server, such as IIS hosting
-     ASP.NET Core out of process or a local rewrite proxy, names this machine in those; Next.js sets them on every
-     request itself. A tunnel names its public host or its caller.)
-   - What stays open: a tunnel or port forward that adds no forwarding header (`ssh -R`, `ngrok tcp`, a raw TCP
-     forwarder) and a caller who forges a loopback `Origin` look exactly like a local browser. Never expose a dev server
-     that holds a dev token through one.
-
-   Then attach the developer's current dev token as the
-   `X-GeckoGraph-Dev-Token` header, and as `devWidgetToken` in the JSON body of `conversations/start`,
-   `conversations/{id}/messages` and `conversations/{id}/messages/stream` (a message body that isn't JSON passes
-   through unchanged). Read it fresh for each request from a source `geckograph dev` keeps current: a relay written from
-   this spec asks `geckograph dev`'s local endpoint, `GET http://127.0.0.1:47613/widget/dev-token?key=<env key>` with
-   the header `Origin: http://localhost`, and uses the `token` field of its JSON answer. The templates read the local
-   config file `geckograph widget_config` wrote, which `geckograph dev` rewrites. Never on a deployed server.
-9. **Optional.** `targetOrigin` on the start, from a setting, only for a local Docker setup where the app's API answers
+8. **Never a dev token of its own.** The relay never reads, fetches or adds a dev token or owner pass, on any machine.
+   On the developer's own local page the widget gets its owner pass from `geckograph dev` itself and sends it in the
+   `X-GeckoGraph-Dev-Token` header and the `devWidgetToken` body field; pass both on exactly as the browser sent them
+   (steps 4 and 5). A relay that still attaches a token from its settings is refused by GeckoGraph by name: remove that
+   code and its setting.
+9. **Never log the request.** Don't log `X-GeckoGraph-Dev-Token`, `Authorization`, `Cookie` or a request body on the
+   relay's route: they carry the user's session and the developer's owner pass. The templates log nothing of the
+   request.
+10. **Optional.** `targetOrigin` on the start, from a setting, only for a local Docker setup where the app's API answers
    on another host than the page.

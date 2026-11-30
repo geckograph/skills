@@ -25,8 +25,9 @@ is listed, with its evidence.
 2. Read the failure: `show_validation_failure` gives the outcome, the test's ask, and each call with its arguments and the
    answer. Read the chat before deciding anything. A stored report is where you start, not a verdict: never call a
    feature missing test data, an app limit or one to switch off from it alone. Validate it again
-   (`geckograph validate --env personal --id <id>`, after `geckograph dev --latest --from <env>` when `geckograph dev`
-   says your personal copy is older), or cite the scan capture and code that settle it.
+   (`geckograph validate --env personal --id <id>`, after moving your personal environment to what `<env>` serves,
+   the whole sequence this skill gives for that, when `geckograph dev` says your personal copy is older),
+   or cite the scan capture and code that settle it.
 3. Read the tool: `show_tool` gives the request the app's screen sent in the scan and the status the app returned.
 4. Compare the two. Typical differences, all fixed in GeckoGraph:
    | What you see | Fix |
