@@ -10,6 +10,7 @@ Config (server settings, per environment):
 import hashlib
 import hmac
 import json
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -19,6 +20,8 @@ from fastapi.responses import JSONResponse
 
 from .app import current_user, db, find_user_by_external_id, is_active, start_session_for
 from .verify_geckograph_jwt import is_geckograph_call  # the function in verify-jwt.md
+
+logger = logging.getLogger(__name__)
 
 GECKOGRAPH = "https://app.geckograph.com"
 APP_SLUG = "your-app"
@@ -54,9 +57,19 @@ async def widget_session(user=Depends(current_user)):
             headers={"Authorization": f"Bearer {os.environ['GECKOGRAPH_PROVISION_KEY']}"},
             json={"externalUserId": user.external_id, "environment": os.environ["GECKOGRAPH_ENVIRONMENT"]},
         )
-    # 403 domain_unverified or headless_off, 409 no_origins: a dashboard setting is missing (contract.md, 1a).
     if answer.status_code != 201:
-        return Response(status_code=502)
+        # 403 domain_unverified or headless_off, 409 no_origins: a dashboard setting is missing (contract.md, 1a), and
+        # the message says which. Log it, and pass error and message to the page (never the key, never GeckoGraph's 401
+        # or 403 status: the widget reads those as signed out and a CSRF refusal). The widget shows them in the console.
+        try:
+            refusal = answer.json()
+        except ValueError:
+            refusal = {}
+        logger.warning("GeckoGraph refused the widget session: %s %s", answer.status_code, refusal)
+        return JSONResponse(
+            {"error": refusal.get("error", "geckograph_unavailable"), "message": refusal.get("message")},
+            status_code=502,
+        )
     created = answer.json()
     kept = {"widgetSession": created["widgetSession"], "expiresAt": created["expiresAt"]}
     _widget_sessions[user.external_id] = kept

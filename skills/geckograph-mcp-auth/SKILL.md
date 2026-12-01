@@ -111,6 +111,8 @@ Before deploying, try the whole flow on the developer's machine, on their person
 
 ## Check it: `geckograph mcp auth check`
 
+First, `geckograph mcp status --env <environment>` (read only) shows that environment's MCP setup: Headless MCP, the allowed origins (on a shared environment, the first is where its calls to the app go: a tool's bare path, or the host the app was scanned on; a call to another host, such as an identity provider, keeps its own. `geckograph show_tool --tool <name> --env <environment>` prints where one tool's call goes. A personal environment's calls go through `geckograph dev` to the local app it runs with, whatever its origins say), domain verification, tenancy, the registered bridge URLs, the public MCP switch and the MCP URL, then one line per missing piece naming the next step. Run it whenever the widget session route logs a refusal (`headless_off`, `domain_unverified`, `no_origins`), and fix what it lists before anything else.
+
 Once the endpoints are deployed to an environment and registered there, the developer runs:
 
 ```bash

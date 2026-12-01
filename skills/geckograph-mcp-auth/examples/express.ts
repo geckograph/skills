@@ -39,8 +39,14 @@ geckograph.post('/api/geckograph/widget-session', requireSignedIn, async (req: R
     },
     body: JSON.stringify({ externalUserId: user.externalId, environment: process.env.GECKOGRAPH_ENVIRONMENT }),
   });
-  // 403 domain_unverified or headless_off, 409 no_origins: a dashboard setting is missing (contract.md, 1a).
-  if (created.status !== 201) return res.sendStatus(502);
+  if (created.status !== 201) {
+    // 403 domain_unverified or headless_off, 409 no_origins: a dashboard setting is missing (contract.md, 1a), and the
+    // message says which. Log it, and pass error and message to the page (never the key, never GeckoGraph's 401 or 403
+    // status: the widget reads those as signed out and a CSRF refusal). The widget shows them in the browser console.
+    const refusal = (await created.json().catch(() => ({}))) as { error?: string; message?: string };
+    console.warn('GeckoGraph refused the widget session', created.status, refusal);
+    return res.status(502).json({ error: refusal.error ?? 'geckograph_unavailable', message: refusal.message });
+  }
   const { widgetSession, expiresAt } = (await created.json()) as { widgetSession: string; expiresAt: string };
   widgetSessions.set(user.externalId, { widgetSession, expiresAt });
   return res.json({ widgetSession, expiresAt });

@@ -44,7 +44,7 @@ Content-Type: application/json
 | Refusal | Answer | Fix |
 | --- | --- | --- |
 | the app's domain is not verified | `403 {"error":"domain_unverified"}` | Verify the domain (section 0). |
-| Headless MCP is off in that environment | `403 {"error":"headless_off"}` | Turn on Headless MCP for the environment. |
+| Headless MCP is off in that environment | `403 {"error":"headless_off", "message": "…"}` | Turn on Headless MCP for the environment (the message names it and where the switch is; `geckograph mcp status --env <environment>` shows every missing piece). |
 | the environment lists no origins | `409 {"error":"no_origins", "message": "…"}` | Add the app's origin to the environment on the Environments page. |
 | no such environment | `404 {"error":"not_found"}` | Name an environment of the app. |
 | a personal dev environment (`dev-…`) with an `mcp:provision` key | `409 {"error":"dev_environment", "message": "…"}` | Locally, send the local key instead (`geckograph mcp local`); for the deployed app's end users, name a shared environment (preview, staging or production). |
