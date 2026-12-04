@@ -10,6 +10,9 @@ a relay in the stack's own idiom that does exactly this, no more.
 1. **Mount.** Serve `/api/geckograph/` on the app's own origin. Accept GET and POST, and DELETE where the stack routes
    it. The rest of the path must be `api/<segment>/…`, at least two segments. Refuse an empty segment, `.`, `..` or a
    backslash with 404.
+   The widget loads a second file beside its own script, `api/embed/geckograph-embed-charts.min.js` (the chart
+   drawing), the first time an answer carries a chart. A relay that forwards all of `api/…`, as this spec says, serves it
+   with nothing more; a narrower proxy rule in front of the relay must let it through too, or charts show as tables.
 2. **Upstreams.** `api/agent/…` goes to the Agent Service, every other `api/…` to Discovery. Read both addresses from
    settings, defaulting to `https://app.geckograph.com`. Append the original path and query to the base, and refuse a
    result whose origin is not the base's (400). Never follow redirects.

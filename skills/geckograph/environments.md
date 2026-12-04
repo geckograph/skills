@@ -5,7 +5,7 @@ Read this when the person asks which version Staging or Live uses, why one did n
 ## Words
 
 - **Version**: a saved snapshot of what the chat assistant knows about the app: its features and the actions it can take. A new scan or a published edit makes a new one, such as v4.2.
-- **Published**: finished and ready for environments to use. A draft is not published, so no environment uses it yet. Saving a draft in the dashboard makes the environment it was opened for serve it to pages that send its tools number. Your personal environment, which the local widget uses, never gets another environment's draft: repairs are made and tried there, then `geckograph promote --env <env>` sends them to that environment's draft.
+- **Published**: finished and ready for environments to use. A draft is not published, so no environment uses it yet. Publishing a draft (`geckograph publish --version <draft>`, or Publish in the dashboard) makes the environment it was opened for serve it to pages that send its tools number: the publish holds that environment on it, whatever its state. Every other environment follows its own state (below): one that is following switches to it, one that is held or waiting for approval does not until someone resumes or approves. Your personal environment, which the local widget uses, never gets another environment's draft: repairs are made and tried there, then `geckograph promote --env <env>` sends them to that environment's draft.
 - **Tools number**: the number the app's code sends with the widget (`data-tools`) to say which actions that build was made with. Pages running older code get the version made for their number, so they keep working. Only `geckograph release` issues a new one, and an environment's pages get it once a build that carries it is deployed there.
 
 ## The three states
@@ -36,7 +36,7 @@ The dashboard asks the person to confirm each of these on a customer-facing envi
 - Pick what you work on: `geckograph switch_app <slug>` and `geckograph switch_version <version>`.
 - Your personal environment, your own copy of the graph, which you use on your local pages, and which anyone you give the tunnel link to uses as a preview (with writes, billed to your organization) while `geckograph dev` runs: `geckograph dev` (`--latest --from <env>` makes a new copy from what that environment serves, with your local edits and the `geckograph.yml` tools put back), `geckograph relearn` (builds `geckograph.yml`'s code lines into tools there), and repairs with `--env personal`, sent to a shared environment's draft with `geckograph promote --env <env>`.
 - A new tools number for changed code: `geckograph release`, checked with `geckograph check --tools <n>`.
-- Edits to a shared environment land in its draft, and a person saves them in the dashboard: `geckograph edit_feature --env staging --input <json>`, `geckograph content --env staging --input <json>`, `geckograph accept_scan_proposal --id <id> --env staging`.
+- Edits to a shared environment land in its draft, and reach the environment when the draft is published (`geckograph publish --version <draft>`, or Publish in the dashboard): `geckograph edit_feature --env staging --input <json>`, `geckograph content --env staging --input <json>`, `geckograph accept_scan_proposal --id <id> --env staging`.
 - Checks: `geckograph validate --env staging --id <id>`, `geckograph list_validation_failures --env staging`, `geckograph rescan --env staging`.
 
 ## If the person wants…
